@@ -30,10 +30,22 @@ struct UBOVertex {
     alignas(16) glm::mat4 projMat;
 };
 
+struct alignas(16) UBOFragment {
+    glm::vec4 cameraPos;
+    alignas(16) uint32_t lightCnt;
+};
+
+struct alignas(16) PointLight {
+    glm::vec4 pos;
+    glm::vec4 color;
+};
+
 bool didWindowResize = false;
 glm::mat4 modelMat(1.0);
 string tString = "v";
 UBOVertex uboVertHost {};
+UBOFragment uboFragHost {};
+vector<PointLight> hostLights {};
 
 glm::vec3 camEye = {-1.0f, 1.0f, 1.0f};
 glm::vec3 camCenter = {0.0f, 0.0f, 0.0f};
@@ -431,6 +443,14 @@ int main(int argc, char **argv) {
                         vk::DescriptorSetLayoutBinding(
                             0, vk::DescriptorType::eUniformBuffer,
                             1, vk::ShaderStageFlagBits::eVertex
+                        ),
+                        vk::DescriptorSetLayoutBinding(
+                            1, vk::DescriptorType::eUniformBuffer,
+                            1, vk::ShaderStageFlagBits::eFragment
+                        ),
+                        vk::DescriptorSetLayoutBinding(
+                            2, vk::DescriptorType::eStorageBuffer,
+                            1, vk::ShaderStageFlagBits::eFragment
                         )
                     }
                 }
@@ -507,9 +527,30 @@ int main(int argc, char **argv) {
         qi.queryCount = 2;
         auto qPool = vk::raii::QueryPool(vkCore.device(), qi);
 
+        hostLights.push_back({{0.0f, 0.5f, +0.5f, 1.0f},{1,1,1,1}});
+        hostLights.push_back({{0.0f, 0.5f, -0.5f, 1.0f},{1,1,1,1}});
+
+        auto ssboLights = pro::createVulkanBuffer(
+            vkCore.allocator(),
+            sizeof(PointLight)*hostLights.size(),
+            vk::BufferUsageFlagBits::eStorageBuffer,
+            pro::createVMAHostVisibleInfo()
+        );
+
+        pro::copyToHostVisibleVulkanBuffer(
+            vkCore.allocator(),
+            ssboLights, 
+            hostLights.data());
+
         auto uboVertData = pro::createVulkanBuffer(
             vkCore.allocator(), 
             sizeof(UBOVertex),
+            vk::BufferUsageFlagBits::eUniformBuffer,
+            pro::createVMAHostVisibleInfo());
+
+        auto uboFragData = pro::createVulkanBuffer(
+            vkCore.allocator(), 
+            sizeof(UBOFragment),
             vk::BufferUsageFlagBits::eUniformBuffer,
             pro::createVMAHostVisibleInfo());
 
@@ -522,6 +563,22 @@ int main(int argc, char **argv) {
             0,      // binding
             uboVertData,
             vk::DescriptorType::eUniformBuffer
+        ); 
+
+        descSetPack.updateBuffer(
+            vkCore.device(),
+            0,      // set
+            1,      // binding
+            uboFragData,
+            vk::DescriptorType::eUniformBuffer
+        ); 
+
+        descSetPack.updateBuffer(
+            vkCore.device(),
+            0,      // set
+            2,      // binding
+            ssboLights,
+            vk::DescriptorType::eStorageBuffer
         ); 
 
         while(!glfwWindowShouldClose(window)) {
@@ -598,6 +655,13 @@ int main(int argc, char **argv) {
             pro::copyToHostVisibleVulkanBuffer(
                 vkCore.allocator(),
                 uboVertData, &uboVertHost);
+
+            uboFragHost.cameraPos = glm::vec4(camEye, 1.0f);
+            uboFragHost.lightCnt = hostLights.size();
+            pro::copyToHostVisibleVulkanBuffer(
+                vkCore.allocator(),
+                uboFragData, &uboFragHost
+            );
 
             frameCmd.buffer().bindDescriptorSets(
                 vk::PipelineBindPoint::eGraphics,

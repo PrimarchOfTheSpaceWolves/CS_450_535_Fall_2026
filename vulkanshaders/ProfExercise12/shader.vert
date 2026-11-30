@@ -6,6 +6,7 @@ layout(location = 2) in vec3 normal;
 
 layout(location = 0) out vec4 interColor;
 layout(location = 1) out vec3 interNormal;
+layout(location = 2) out vec4 interPos;
 
 layout(push_constant) uniform PushConstants {
     mat4 modelMat;
@@ -17,10 +18,11 @@ layout(set = 0, binding = 0) uniform UBOVertex {
 } ubo;
 
 void main() {
-    //gl_Position = vec4(pos, 1.0f);
-
+    
     vec4 pos = vec4(pos, 1.0f);
-    pos = ubo.projMat * ubo.viewMat * pc.modelMat * pos;
+    pos = pc.modelMat * pos;
+    interPos = pos;
+    pos = ubo.projMat * ubo.viewMat * pos;
     gl_Position = pos;
 
     interColor = color;
