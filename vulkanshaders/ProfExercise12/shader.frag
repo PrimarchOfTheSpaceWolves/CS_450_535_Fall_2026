@@ -24,19 +24,19 @@ layout(set = 0, binding = 2, std430) readonly buffer SSBOLights {
 void main() {
     vec3 N = normalize(interNormal);
 
-    //out_color = vec4(abs(N), 1);
-    //out_color = interColor;
-
     vec3 finalColor = vec3(0,0,0);
     for(int i = 0; i < ubo.lightCnt; i++) {
         vec3 L = vec3(allLights[i].pos - interPos);
         float d = length(L);
         float at = 0.05 / (d*d + 0.05);
-        finalColor += vec3(at,at,at);
+
+        L = normalize(L);
+        float diffCoef = max(0, dot(N,L));
+        vec3 diffColor = vec3(interColor)*vec3(allLights[i].color)*diffCoef;
+
+        //finalColor += vec3(diffCoef, diffCoef, diffCoef);
+        finalColor += diffColor;
     }
 
-    //out_color = vec4(finalColor, 1.0f);
-
-    vec3 sN = (N + 1.0)/2.0;
-    out_color = vec4(sN, 1.0);
+    out_color = vec4(finalColor, 1.0f);
 }
