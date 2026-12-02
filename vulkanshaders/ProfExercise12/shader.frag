@@ -35,5 +35,8 @@ void main() {
         finalColor += vec3(at,at,at);
     }
 
-    out_color = vec4(finalColor, 1.0f);
+    //out_color = vec4(finalColor, 1.0f);
+
+    vec3 sN = (N + 1.0)/2.0;
+    out_color = vec4(sN, 1.0);
 }

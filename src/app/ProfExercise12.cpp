@@ -189,6 +189,34 @@ pro::HostMesh<ForgeVertex> makeQuad(glm::vec2 dim,
     return firstMesh;
 }
 
+void computeOneNormal(
+    pro::HostMesh<ForgeVertex> &m,
+    int i1, int i2, int i3
+) {
+    glm::vec3 p1 = m.vertices[i1].pos;
+    glm::vec3 p2 = m.vertices[i2].pos;
+    glm::vec3 p3 = m.vertices[i3].pos;
+
+    glm::vec3 s1 = p2 - p1;
+    glm::vec3 s2 = p3 - p1;
+
+    glm::vec3 N = glm::normalize(glm::cross(s1,s2));
+
+    m.vertices[i1].normal += N;
+    m.vertices[i2].normal += N;
+    m.vertices[i3].normal += N;
+}
+
+void computeAllNormals(pro::HostMesh<ForgeVertex> &m) {
+    for(int i = 0; i < m.indices.size(); i+=3) {
+        computeOneNormal(m, m.indices[i], m.indices[i+1], m.indices[i+2]);
+    }
+
+    for(int i = 0; i < m.vertices.size(); i++) {
+        m.vertices[i].normal = glm::normalize(m.vertices[i].normal);
+    }
+}
+
 pro::HostMesh<ForgeVertex> makeCylinder(
     float length, float radius, int faceCnt
 ) {
@@ -216,6 +244,8 @@ pro::HostMesh<ForgeVertex> makeCylinder(
         mesh.indices.push_back((bi+3)%maxV);
         mesh.indices.push_back((bi+2)%maxV);
     }
+
+    computeAllNormals(mesh);
 
     return mesh;
 }
