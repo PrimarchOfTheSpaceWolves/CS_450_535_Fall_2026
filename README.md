@@ -68,3 +68,7 @@ This application does some basic model transformations (professor edition).
 ### ProfExercise11
 
 This application adds view and projection matrices (professor edition).
+
+### ProfExercise12
+
+This application adds diffuse shading (professor edition).
